@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Gamescope
+Comment=Stable identity for the gamescope window, so GNOME can remember the window picked for capture
+Exec=/usr/bin/env gamescope
+Icon=applications-games
+NoDisplay=true
+StartupWMClass=gamescope

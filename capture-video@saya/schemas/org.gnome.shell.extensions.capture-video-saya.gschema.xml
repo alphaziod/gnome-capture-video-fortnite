@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.capture-video-saya" path="/org/gnome/shell/extensions/capture-video-saya/">
+    <key name="duration" type="s">
+      <default>'20:00'</default>
+    </key>
+    <key name="preset" type="s">
+      <choices>
+        <choice value='1440-medium'/>
+        <choice value='1440-max'/>
+        <choice value='1080-medium'/>
+        <choice value='1080-max'/>
+      </choices>
+      <default>'1440-medium'</default>
+    </key>
+    <key name="fortnite-preset" type="s">
+      <choices>
+        <choice value='1440-medium'/>
+        <choice value='1440-max'/>
+        <choice value='1080-medium'/>
+        <choice value='1080-max'/>
+      </choices>
+      <default>'1440-medium'</default>
+    </key>
+    <key name="capture-video-f9" type="as">
+      <default>['F9']</default>
+    </key>
+  </schema>
+</schemalist>

@@ -1,0 +1,6 @@
+__pycache__/
+*.compiled
+bin/
+obj/
+*.avant-*
+gpu-screen-recorder
