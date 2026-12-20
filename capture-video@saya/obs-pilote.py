@@ -6,10 +6,12 @@ Dossier de contrôle = variable CAPTURE_VIDEO_CONTROLE (dossier runtime du tampo
 """
 
 import os
+import signal
 
 import obspython as obs
 
 CONTROLE = os.environ.get("CAPTURE_VIDEO_CONTROLE", "")
+_stopping = False
 
 
 def _write(name, text):
@@ -22,7 +24,19 @@ def _write(name, text):
 
 
 def _tick():
+    global _stopping
     if not CONTROLE:
+        return
+    if not _stopping and os.path.exists(os.path.join(CONTROLE, "quit")):
+        _stopping = True
+        if obs.obs_frontend_replay_buffer_active():
+            obs.obs_frontend_replay_buffer_stop()
+        return
+    if _stopping:
+        if not obs.obs_frontend_replay_buffer_active():
+            obs.remove_current_callback()
+            # Only this dedicated OBS instance, never its parent Gamescope or the game.
+            os.kill(os.getpid(), signal.SIGTERM)
         return
     path = os.path.join(CONTROLE, "save")
     try:
@@ -41,7 +55,7 @@ def _event(event):
     elif event == obs.OBS_FRONTEND_EVENT_REPLAY_BUFFER_SAVED:
         _write("saved", obs.obs_frontend_get_last_replay() or "")
     elif event == obs.OBS_FRONTEND_EVENT_FINISHED_LOADING:
-        if not obs.obs_frontend_replay_buffer_active():
+        if not _stopping and not obs.obs_frontend_replay_buffer_active():
             obs.obs_frontend_replay_buffer_start()
 
 

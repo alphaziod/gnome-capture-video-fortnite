@@ -367,7 +367,7 @@ def capture(directory, mode, duration, prof, persist=False):
                     if chunk:
                         obs_log.append(chunk)
                     return obsmoteur.ready(control) and 'state: "streaming"' in "".join(obs_log)
-                halt = obsmoteur.stop
+                halt = lambda process: obsmoteur.stop(process, control)
             else:
                 encoder = subprocess.Popen(encoder_args(output, directory, mode, duration, prof, persist),
                                            stdout=log, stderr=subprocess.STDOUT)

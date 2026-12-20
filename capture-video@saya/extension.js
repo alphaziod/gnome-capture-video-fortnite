@@ -10,6 +10,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
+import {gameDisplay} from './display.js';
 
 function parseDuration(text) {
     const parts = /^(\d{1,3})(?::([0-5]?\d))?$/.exec(text.trim());
@@ -113,7 +114,7 @@ const CaptureMenu = GObject.registerClass(class CaptureMenu extends QuickSetting
             selecting: 'Choisis un écran ou une fenêtre',
             starting: 'Démarrage…',
             recording: 'En cours · F9 pour terminer',
-            buffer: `Tampon ${run?.label ?? ''}${run?.mode === 'auto' ? ' · Fortnite' : ''} · F9 pour sauvegarder`,
+            buffer: `Tampon ${run?.label ?? ''}${run?.mode === 'auto' ? ` · Fortnite ${run.preset.split('-')[0]}p` : ''} · F9 pour sauvegarder`,
             stopping: 'Finalisation…',
         })[status] ?? null;
         const finishing = status === 'stopping';
@@ -268,6 +269,15 @@ export default class CaptureVideo extends Extension {
         }
     }
 
+    _displayInfo(window, preset) {
+        try {
+            return gameDisplay(global.display, window, preset);
+        } catch {
+            // The window or monitor may disappear during a layout change.
+            return null;
+        }
+    }
+
     _activate(mode) {
         if (this._run) {
             if (mode === this._run.mode || (mode === 'buffer' && this._run.mode === 'auto'))
@@ -285,6 +295,11 @@ export default class CaptureVideo extends Extension {
             this._menu.duration.text = duration.label;
         }
 
+        const preferred = this._settings.get_string(mode === 'auto' ? 'fortnite-preset' : 'preset');
+        const screen = mode === 'auto' ? this._displayInfo(this._gameWindow, preferred) : null;
+        const preset = screen?.preset ?? preferred;
+        if (mode === 'auto')
+            console.log(`capture-video@saya: ${screen?.label ?? 'Écran inconnu'} · profil ${preset}`);
         this._pickerUntil = Date.now() + 120000;
         const directory = GLib.build_filenamev([GLib.get_user_runtime_dir(), `capture-video-${GLib.uuid_string_random()}`]);
         if (GLib.mkdir_with_parents(directory, 0o700) < 0) {
@@ -298,16 +313,15 @@ export default class CaptureVideo extends Extension {
                 '--service-type=exec', '--expand-environment=no', '--',
                 '/usr/bin/python3', this.dir.get_child('backend.py').get_path(),
                 directory, mode, String(duration.seconds),
-                // Le tampon auto (Fortnite) a son propre profil.
-                this._settings.get_string(mode === 'auto' ? 'fortnite-preset' : 'preset'),
-                'scale',
+                preset, 'scale',
             ], Gio.SubprocessFlags.NONE);
         } catch (error) {
             GLib.rmdir(directory);
             Main.notify('Capture vidéo', error.message);
             return;
         }
-        const run = {process, directory, mode, label: duration.label, status: 'selecting',
+        const run = {process, directory, mode, preset, screen: screen?.label,
+            label: duration.label, status: 'selecting',
             window: mode === 'auto' ? this._gameWindow : null};
         this._run = run;
         Main.panel.statusArea.quickSettings.menu.close();
@@ -346,6 +360,13 @@ export default class CaptureVideo extends Extension {
 
     _refresh() {
         const run = this._run;
+        if (run.window && run.window === this._gameWindow) {
+            const screen = this._displayInfo(run.window, run.preset);
+            if (screen && screen.label !== run.screen) {
+                run.screen = screen.label;
+                console.log(`capture-video@saya: ${run.screen} · tampon maintenu en ${run.preset}`);
+            }
+        }
         try {
             const [, content] = GLib.file_get_contents(GLib.build_filenamev([run.directory, 'status']));
             const status = new TextDecoder().decode(content).trim();

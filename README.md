@@ -1,6 +1,6 @@
 # Capture vidéo: GNOME replay buffer with automatic Fortnite clips
 
-[Français](README.fr.md)
+[Français](README.fr.md) · [Release notes](CHANGELOG.md)
 
 A GNOME Shell extension that records your screen, keeps a replay buffer in RAM, and cuts Fortnite clips by itself on Linux.
 
@@ -40,6 +40,10 @@ Log out and back in, then run `gnome-extensions enable capture-video@saya`.
 
 The first time Fortnite starts, GNOME asks what to share: pick the **Window** tab, then **gamescope**.
 
+The Fortnite preset caps the replay resolution. At startup, the extension checks the game window, its monitor and fractional scale. A window or monitor at 1920 × 1080 or below limits the session to 1080p without changing the saved preset. If the monitor is unknown, the selected preset is used.
+
+OBS fits the whole window directly to the output canvas. Moving between monitors keeps the replay buffer and encoded resolution intact. The preset is recalculated when the next buffer starts.
+
 ## Privacy and anti-cheat
 
 - It only reads files Fortnite writes itself: its log and its replays. It never reads or changes the game's memory or files. This project is not affiliated with Epic Games, and nobody there has approved it.
@@ -50,7 +54,7 @@ The first time Fortnite starts, GNOME asks what to share: pick the **Window** ta
 
 - If gamescope crashes during a match, the replay can be unreadable: that match's clips are kept but not sorted.
 - GNOME can ask again which window to share after a restart of the game.
-- OBS often crashes when the buffer stops. The clips are already saved by then.
+- When the buffer stops, OBS has 10 seconds to exit before the extension shuts down its private display as a fallback.
 - A Fortnite update can change the log or replay format and break detection.
 
 ## Credits

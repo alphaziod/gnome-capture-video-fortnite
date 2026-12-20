@@ -4,5 +4,5 @@
   "description": "Enregistrement de fenêtre ou sauvegarde des dernières secondes depuis les réglages rapides.",
   "shell-version": ["51"],
   "settings-schema": "org.gnome.shell.extensions.capture-video-saya",
-  "version": 1
+  "version": 2
 }

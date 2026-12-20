@@ -1,6 +1,6 @@
 # Capture vidéo : tampon de replay GNOME avec clips Fortnite automatiques
 
-[English](README.md)
+[English](README.md) · [Notes de mise à jour](CHANGELOG.md)
 
 Une extension GNOME Shell qui enregistre l'écran, garde un tampon de replay en mémoire vive et découpe toute seule tes clips Fortnite sous Linux.
 
@@ -38,6 +38,10 @@ Ferme ta session et reconnecte-toi, puis lance `gnome-extensions enable capture-
 
 Au premier lancement de Fortnite, GNOME demande quoi partager : prends l'onglet **Fenêtre**, puis **gamescope**.
 
+Le profil Fortnite fixe la résolution maximale du tampon. Au démarrage, l’extension tient compte de l’écran du jeu, de son échelle et de la taille de la fenêtre. Une fenêtre ou un écran de 1920 × 1080 ou moins limite le profil à 1080p sans modifier le réglage enregistré. Si l’écran est inconnu, le profil choisi reste utilisé.
+
+OBS ajuste la fenêtre entière directement à la résolution de sortie, sans recadrage. Pendant un changement d’écran, la résolution du fichier reste stable pour conserver le tampon. Le profil est recalculé au prochain démarrage du tampon.
+
 ## Vie privée et anti-triche
 
 - Elle lit seulement des fichiers que Fortnite écrit lui-même : son journal et ses replays. Elle ne lit ni ne modifie jamais la mémoire ou les fichiers du jeu. Ce projet n'est pas lié à Epic Games, et personne là-bas ne l'a approuvé.
@@ -48,7 +52,7 @@ Au premier lancement de Fortnite, GNOME demande quoi partager : prends l'onglet 
 
 - Si gamescope plante en pleine partie, le replay peut être illisible : les clips de cette partie sont gardés mais pas triés.
 - GNOME peut redemander quelle fenêtre partager après une relance du jeu.
-- OBS plante souvent à l'arrêt du tampon. Les clips sont déjà enregistrés à ce moment-là.
+- À la fermeture du tampon, l’extension attend 10 secondes qu’OBS quitte avant d’arrêter elle-même son affichage privé si nécessaire.
 - Une mise à jour de Fortnite peut changer le format du journal ou des replays et casser la détection.
 
 ## Crédits

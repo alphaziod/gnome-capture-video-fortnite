@@ -68,7 +68,7 @@ def write_config(pending, duration, prof):
                    "RecEncoder": "av1_ffmpeg_vaapi_tex", "RecTracks": "3",
                    "RecRB": "true", "RecRBTime": str(duration), "RecRBSize": "16384",
                    "RecRBPrefix": "Replay", "Track1Name": "Son système", "Track2Name": "Micro"},
-        "Video": {"BaseCX": "2560", "BaseCY": "1440", "OutputCX": str(width), "OutputCY": str(height),
+        "Video": {"BaseCX": width, "BaseCY": height, "OutputCX": width, "OutputCY": height,
                   "FPSType": "0", "FPSCommon": "60", "ScaleType": "lanczos", "ColorFormat": "NV12",
                   "ColorSpace": "709", "ColorRange": "Partial"},
         "Audio": {"SampleRate": "48000", "ChannelSetup": "Stereo"},
@@ -96,9 +96,10 @@ def write_config(pending, duration, prof):
              "mixers": 0, "settings": {"id_counter": 1, "custom_size": False, "items": [{
                  "name": GAME, "source_uuid": game_uuid, "visible": True, "locked": True, "id": 1,
                  "rot": 0.0, "pos": {"x": 0.0, "y": 0.0}, "scale": {"x": 1.0, "y": 1.0}, "align": 5,
-                 "bounds_type": 2, "bounds_align": 0, "bounds": {"x": 2560.0, "y": 1440.0},
+                 # OBS_BOUNDS_SCALE_INNER follows PipeWire resizes without restarting the buffer.
+                 "bounds_type": 2, "bounds_align": 0, "bounds": {"x": width, "y": height},
                  "crop_left": 0, "crop_top": 0, "crop_right": 0, "crop_bottom": 0,
-                 "scale_filter": "disable", "blend_method": "default", "blend_type": "normal"}]}},
+                 "scale_filter": "lanczos", "blend_method": "default", "blend_type": "normal"}]}},
         ],
         "transitions": [], "current_transition": "Fade", "transition_duration": 300,
         "modules": {"scripts-tool": [{"path": str(ROOT / "obs-pilote.py"), "settings": {}}]},
@@ -111,7 +112,7 @@ def write_config(pending, duration, prof):
 def start(directory, pending, duration, prof, log):
     """Lance OBS invisible ; renvoie le processus (gamescope sans écran qui porte OBS)."""
     write_config(pending, duration, prof)
-    for name in ("ready", "saved", "save"):
+    for name in ("ready", "saved", "save", "quit"):
         (directory / name).unlink(missing_ok=True)
     env = dict(os.environ, XDG_CONFIG_HOME=str(CONFIG), CAPTURE_VIDEO_CONTROLE=str(directory))
     return subprocess.Popen(
@@ -148,13 +149,20 @@ def save(directory, timeout=30):
     raise RuntimeError("OBS n'a pas sauvé le tampon à temps.")
 
 
-def stop(process):
-    """Ferme OBS proprement : gamescope arrêté, son « reaper » ferme OBS, qui enregistre son état."""
+def stop(process, directory):
+    """Keep the private X server alive while OBS shuts down its hotkey thread."""
     if process.poll() is not None:
         return
     try:
+        (directory / "quit").touch()
+        process.wait(timeout=10)
+        return
+    except (OSError, subprocess.TimeoutExpired):
+        if process.poll() is not None:
+            return
+    try:
         process.terminate()
-        process.wait(timeout=15)
+        process.wait(timeout=5)
     except subprocess.TimeoutExpired:
         try:
             os.killpg(process.pid, signal.SIGKILL)
